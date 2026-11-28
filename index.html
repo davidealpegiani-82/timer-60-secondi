@@ -1,203 +1,139 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>60 Secondi</title>
-    <!-- Caricamento di Tailwind CSS per lo stile minimalista e adattivo -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Caricamento del font Inter per una tipografia pulita e moderna -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
-    <style>
-        /* Impostazioni base per garantire sfondo nero assoluto e assenza di barre di scorrimento */
-        html, body {
-            background-color: #000000;
-            color: #ffffff;
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-            margin: 0;
-            padding: 0;
-            width: 100%;
-            height: 100%;
-            overflow: hidden;
-            user-select: none;
-            -webkit-user-select: none;
-        }
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>60 Secondi</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <style>
+    html, body {
+      background-color: #000000;
+      color: #ffffff;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+    }
 
-        /* Transizione fluida per la comparsa dell'immagine finale */
-        #image-container {
-            transition: opacity 0.4s ease-in-out;
-        }
+    #image-container {
+      transition: opacity 0.4s ease-in-out;
+    }
 
-        /* Effetto bagliore metallico discreto per la ghiera arancione brunito */
-        .burnished-ring-glow {
-            filter: drop-shadow(0 0 12px rgba(184, 80, 20, 0.35));
-        }
-    </style>
+    .burnished-ring-glow {
+      filter: drop-shadow(0 0 12px rgba(184, 80, 20, 0.35));
+    }
+  </style>
 </head>
 <body class="bg-black text-white flex items-center justify-center min-h-screen w-full relative">
 
-    <!-- SCHERMATA 1: CONTATORE CON GHIERA CIRCOLARE -->
-    <!-- Centrata verticalmente e orizzontalmente, senza alcun pulsante di controllo -->
-    <main id="timer-container" class="flex flex-col items-center justify-center text-center px-4 w-full transition-opacity duration-300">
-        <!-- Titolo discreto -->
-        <h1 class="text-sm sm:text-base md:text-lg font-normal tracking-[0.25em] uppercase text-neutral-400 mb-6 sm:mb-8">
-            60 Secondi
-        </h1>
+  <main id="timer-container" class="flex flex-col items-center justify-center text-center px-4 w-full transition-opacity duration-300">
+    <h1 class="text-sm sm:text-base md:text-lg font-normal tracking-[0.25em] uppercase text-neutral-400 mb-6 sm:mb-8">
+      60 Secondi
+    </h1>
 
-        <!-- Contenitore della ghiera circolare e del numero centrale -->
-        <div class="relative flex items-center justify-center w-64 h-64 sm:w-80 sm:h-80 md:w-96 md:h-96">
-            <!-- SVG della ghiera circolare arancione brunito -->
-            <svg class="w-full h-full -rotate-90 transform burnished-ring-glow" viewBox="0 0 240 240">
-                <defs>
-                    <!-- Gradiente arancione brunito / rame scuro metallico -->
-                    <linearGradient id="burnished-orange" x1="0%" y1="0%" x2="100%" y2="100%">
-                        <stop offset="0%" stop-color="#D96B27" />
-                        <stop offset="45%" stop-color="#B85014" />
-                        <stop offset="100%" stop-color="#7A3008" />
-                    </linearGradient>
-                </defs>
-                
-                <!-- Traccia di sfondo della ghiera (arancione brunito scurissimo/opaco) -->
-                <circle 
-                    cx="120" 
-                    cy="120" 
-                    r="106" 
-                    fill="none" 
-                    stroke="#241005" 
-                    stroke-width="7" 
-                />
-                
-                <!-- Ghiera attiva che si svuota progressivamente in sincronia con i 60 secondi -->
-                <circle 
-                    id="progress-ring"
-                    cx="120" 
-                    cy="120" 
-                    r="106" 
-                    fill="none" 
-                    stroke="url(#burnished-orange)" 
-                    stroke-width="7" 
-                    stroke-linecap="round"
-                    stroke-dasharray="666.0176"
-                    stroke-dashoffset="0"
-                />
-            </svg>
+    <div class="relative flex items-center justify-center w-64 h-64 sm:w-80 sm:h-80 md:w-96 md:h-96">
+      <svg class="w-full h-full -rotate-90 transform burnished-ring-glow" viewBox="0 0 240 240">
+        <defs>
+          <linearGradient id="burnished-orange" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#D96B27" />
+            <stop offset="45%" stop-color="#B85014" />
+            <stop offset="100%" stop-color="#7A3008" />
+          </linearGradient>
+        </defs>
 
-            <!-- Grande contatore numerico esattamente al centro della ghiera -->
-            <div id="countdown" class="absolute inset-0 flex items-center justify-center text-7xl sm:text-8xl md:text-9xl font-semibold tracking-tighter leading-none tabular-nums text-white">
-                60
-            </div>
-        </div>
+        <circle
+          cx="120"
+          cy="120"
+          r="106"
+          fill="none"
+          stroke="#241005"
+          stroke-width="7"
+        />
 
-        <!-- Indicazione di avvio automatico -->
-        <p id="status-text" class="text-xs sm:text-sm font-light tracking-wider text-neutral-500 mt-8 sm:mt-10">
-            Avvio automatico…
-        </p>
-    </main>
+        <circle
+          id="progress-ring"
+          cx="120"
+          cy="120"
+          r="106"
+          fill="none"
+          stroke="url(#burnished-orange)"
+          stroke-width="7"
+          stroke-linecap="round"
+          stroke-dasharray="666.0176"
+          stroke-dashoffset="0"
+        />
+      </svg>
 
-    <!-- SCHERMATA 2: IMMAGINE A SCHERMO INTERO (NASCOSTA ALL'INIZIO) -->
-    <!-- Appare quando il timer arriva a 0. Nessun pulsante presente: per uscire occorre ricaricare la pagina -->
-    <div id="image-container" class="fixed inset-0 bg-black flex items-center justify-center hidden opacity-0 z-50 p-2 sm:p-4">
-        <!-- 
-            ISTRUZIONI PER GITHUB PAGES:
-            1. Salva la tua immagine (es. 1000176803.webp) nella stessa cartella di questo file index.html.
-            2. Assicurati che il nome nell'attributo src qui sotto corrisponda esattamente al nome del file caricato.
-            In caso di mancato caricamento del file locale, l'attributo onerror mostra un segnaposto esplicativo.
-        -->
-        <img 
-            id="final-image"
-            src="1000176803.webp" 
-            alt="Stadt Theater Basel" 
-            class="max-w-full max-h-full w-auto h-auto object-contain"
-            onerror="this.onerror=null; this.src='https://placehold.co/1000x1000/000000/ffffff?text=Carica+1000176803.webp+nel+repository';"
-        >
+      <div id="countdown" class="absolute inset-0 flex items-center justify-center text-6xl sm:text-7xl md:text-8xl font-semibold tracking-tight leading-none tabular-nums text-white">
+        60
+      </div>
     </div>
+  </main>
 
-    <script>
-        /**
-         * Logica del Timer da 60 secondi con avvio automatico
-         * Utilizza timestamp reali (performance.now) per evitare ritardi dovuti al throttling del browser.
-         */
-        window.addEventListener('DOMContentLoaded', () => {
-            // Configurazione durata in secondi
-            const DURATION_SECONDS = 60;
-            
-            // Riferimenti agli elementi del DOM
-            const timerContainer = document.getElementById('timer-container');
-            const countdownEl = document.getElementById('countdown');
-            const statusTextEl = document.getElementById('status-text');
-            const imageContainer = document.getElementById('image-container');
-            const progressRing = document.getElementById('progress-ring');
+  <div id="image-container" class="hidden fixed inset-0 w-full h-full bg-black flex items-center justify-center z-50 opacity-0">
+    <img
+      id="final-image"
+      src="IMG_20261128_151544_390.jpg"
+      alt="Immagine finale"
+      class="w-full h-full object-contain"
+      onerror="this.style.display='none'; document.getElementById('error-msg').classList.remove('hidden');"
+    >
+    <p id="error-msg" class="hidden text-neutral-400 text-sm px-6 text-center">
+      Impossibile caricare IMG_20261128_151544_390.jpg dal repository
+    </p>
+  </div>
 
-            // Calcolo della circonferenza esatta della ghiera (2 * PI * r, con r = 106)
-            const RING_RADIUS = 106;
-            const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
-            progressRing.style.strokeDasharray = `${RING_CIRCUMFERENCE}`;
-            progressRing.style.strokeDashoffset = '0';
+  <script>
+    const DURATION = 60;
+    const CIRCUMFERENCE = 2 * Math.PI * 106;
 
-            // Timestamp di inizio del conteggio
-            const startTime = performance.now();
-            let timerFinished = false;
+    const countdownEl = document.getElementById('countdown');
+    const progressRing = document.getElementById('progress-ring');
+    const timerContainer = document.getElementById('timer-container');
+    const imageContainer = document.getElementById('image-container');
 
-            /**
-             * Funzione chiamata allo scadere dei 60 secondi.
-             * Nasconde il timer e mostra l'immagine a schermo intero senza controlli.
-             */
-            function showFinalImage() {
-                if (timerFinished) return;
-                timerFinished = true;
+    progressRing.style.strokeDasharray = `${CIRCUMFERENCE}`;
+    progressRing.style.strokeDashoffset = '0';
 
-                // Nasconde il contenitore del timer
-                timerContainer.classList.add('hidden');
+    const startTime = performance.now();
 
-                // Rende visibile il contenitore dell'immagine
-                imageContainer.classList.remove('hidden');
-                
-                // Forza il reflow per attivare la transizione di opacità
-                void imageContainer.offsetWidth;
-                imageContainer.classList.remove('opacity-0');
-                imageContainer.classList.add('opacity-100');
-            }
+    function updateTimer(now) {
+      const elapsedSeconds = (now - startTime) / 1000;
+      const remainingSeconds = Math.max(0, DURATION - elapsedSeconds);
 
-            /**
-             * Ciclo di aggiornamento del contatore
-             */
-            function updateTimer() {
-                if (timerFinished) return;
+      const displaySeconds = Math.ceil(remainingSeconds);
+      countdownEl.textContent = displaySeconds;
 
-                const now = performance.now();
-                const elapsedSeconds = (now - startTime) / 1000;
-                const remainingExact = Math.max(0, DURATION_SECONDS - elapsedSeconds);
-                const remaining = Math.ceil(remainingExact);
+      const progress = remainingSeconds / DURATION;
+      const offset = CIRCUMFERENCE * (1 - progress);
+      progressRing.style.strokeDashoffset = offset;
 
-                // Aggiornamento fluido dell'arco della ghiera arancione brunito
-                const progressRatio = remainingExact / DURATION_SECONDS;
-                const dashOffset = RING_CIRCUMFERENCE * (1 - progressRatio);
-                progressRing.style.strokeDashoffset = dashOffset.toFixed(2);
+      if (remainingSeconds > 0) {
+        requestAnimationFrame(updateTimer);
+      } else {
+        showFinalImage();
+      }
+    }
 
-                if (remaining <= 0) {
-                    countdownEl.textContent = '0';
-                    progressRing.style.strokeDashoffset = `${RING_CIRCUMFERENCE}`;
-                    showFinalImage();
-                } else {
-                    countdownEl.textContent = remaining.toString();
-                    
-                    // Dopo i primi 2 secondi, attenua leggermente la scritta "Avvio automatico…"
-                    if (elapsedSeconds > 2 && statusTextEl.style.opacity !== '0.4') {
-                        statusTextEl.style.transition = 'opacity 1s ease';
-                        statusTextEl.style.opacity = '0.4';
-                    }
-
-                    // Richiede il prossimo frame di animazione per precisione al millisecondo
-                    requestAnimationFrame(updateTimer);
-                }
-            }
-
-            // Avvio immediato del timer all'apertura della pagina
-            requestAnimationFrame(updateTimer);
+    function showFinalImage() {
+      timerContainer.style.opacity = '0';
+      setTimeout(() => {
+        timerContainer.classList.add('hidden');
+        imageContainer.classList.remove('hidden');
+        requestAnimationFrame(() => {
+          imageContainer.style.opacity = '1';
         });
-    </script>
+      }, 250);
+    }
+
+    requestAnimationFrame(updateTimer);
+  </script>
 </body>
 </html>
-```
