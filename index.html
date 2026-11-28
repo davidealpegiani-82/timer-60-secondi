@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>60 Secondi</title>
+  <style>
+    :root { color-scheme: dark; --orange:#ff7900; --muted:#777; }
+    * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+    html,body { margin:0; width:100%; min-height:100%; background:#000; color:#fff; font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; overflow:hidden; }
+    body { min-height:100svh; min-height:100dvh; }
+    #app { min-height:100svh; min-height:100dvh; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:env(safe-area-inset-top) 20px env(safe-area-inset-bottom); background:#000; }
+    .timer-wrap { position:relative; width:min(76vw,58vh,430px); aspect-ratio:1; display:grid; place-items:center; }
+    svg { width:100%; height:100%; transform:rotate(-90deg); overflow:visible; }
+    .track,.progress { fill:none; stroke-width:9; }
+    .track { stroke:#242424; }
+    .progress { stroke:var(--orange); stroke-linecap:round; filter:drop-shadow(0 0 9px #ff790066); transition:stroke-dashoffset .15s linear; }
+    .digits { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; flex-direction:column; }
+    #time { font-variant-numeric:tabular-nums; font-size:clamp(76px,20vw,132px); font-weight:650; letter-spacing:-.075em; line-height:1; }
+    .caption { margin-top:16px; color:#777; font-size:12px; letter-spacing:.28em; text-transform:uppercase; }
+    #start { margin-top:clamp(32px,7vh,58px); min-width:190px; min-height:58px; padding:16px 30px; border:1px solid var(--orange); border-radius:999px; background:var(--orange); color:#000; font-size:16px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; cursor:pointer; }
+    #start:active { transform:scale(.97); }
+    #hint { min-height:22px; margin-top:18px; color:#666; font-size:12px; text-align:center; }
+    .done #time { color:var(--orange); }
+    .done .progress { stroke:#ff9a38; }
+    .done #start { background:transparent; color:var(--orange); }
+    @media (orientation:landscape) and (max-height:520px) {
+      #app { flex-direction:row; gap:7vw; }
+      .timer-wrap { width:min(64vh,45vw); }
+      #start { margin-top:0; }
+      #hint { position:absolute; bottom:12px; left:12px; right:12px; }
+    }
+    @media (prefers-reduced-motion:reduce) { .progress { transition:none; } }
+  </style>
+</head>
+<body>
+  <main id="app">
+    <div class="timer-wrap" aria-label="Conto alla rovescia di 60 secondi">
+      <svg viewBox="0 0 100 100" aria-hidden="true">
+        <circle class="track" cx="50" cy="50" r="44"></circle>
+        <circle class="progress" id="progress" cx="50" cy="50" r="44"></circle>
+      </svg>
+      <div class="digits">
+        <div id="time" role="timer" aria-live="off">60</div>
+        <div class="caption" id="status">secondi</div>
+      </div>
+    </div>
+    <button id="start" type="button">Avvia</button>
+    <div id="hint">Tocca AVVIA per iniziare</div>
+  </main>
+  <script>
+    (() => {
+      const TOTAL = 60;
+      const circumference = 2 * Math.PI * 44;
+      const app = document.getElementById('app');
+      const time = document.getElementById('time');
+      const progress = document.getElementById('progress');
+      const button = document.getElementById('start');
+      const status = document.getElementById('status');
+      const hint = document.getElementById('hint');
+      let endAt = 0, raf = 0, running = false, wakeLock = null;
+
+      progress.style.strokeDasharray = String(circumference);
+      progress.style.strokeDashoffset = '0';
+
+      async function keepAwake() {
+        try {
+          if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen');
+        } catch (_) {}
+      }
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && running) keepAwake();
+      });
+
+      function render() {
+        const remaining = Math.max(0, (endAt - performance.now()) / 1000);
+        const shown = Math.ceil(remaining);
+        time.textContent = String(shown);
+        progress.style.strokeDashoffset = String(circumference * (1 - remaining / TOTAL));
+        if (remaining <= 0) {
+          running = false;
+          cancelAnimationFrame(raf);
+          app.classList.add('done');
+          time.textContent = '0';
+          status.textContent = 'tempo scaduto';
+          button.textContent = 'Ricomincia';
+          hint.textContent = 'I 60 secondi sono terminati';
+          if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
+          try {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const osc = ctx.createOscillator(), gain = ctx.createGain();
+            osc.frequency.value = 880; gain.gain.value = 0.12;
+            osc.connect(gain); gain.connect(ctx.destination);
+            osc.start(); osc.stop(ctx.currentTime + 0.45);
+          } catch (_) {}
+          return;
+        }
+        raf = requestAnimationFrame(render);
+      }
+
+      async function start() {
+        if (running) return;
+        app.classList.remove('done');
+        try {
+          if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+            await document.documentElement.requestFullscreen();
+          }
+        } catch (_) {}
+        await keepAwake();
+        running = true;
+        endAt = performance.now() + TOTAL * 1000;
+        button.textContent = 'In corso…';
+        button.disabled = true;
+        button.style.opacity = '.45';
+        status.textContent = 'secondi';
+        hint.textContent = 'Il conto alla rovescia è in corso';
+        render();
+      }
+
+      button.addEventListener('click', () => {
+        if (running) return;
+        if (app.classList.contains('done')) {
+          time.textContent = '60';
+          progress.style.strokeDashoffset = '0';
+        }
+        button.disabled = false;
+        button.style.opacity = '1';
+        start();
+      });
+      document.addEventListener('fullscreenchange', () => {
+        if (!document.fullscreenElement && running) hint.textContent = 'Timer attivo: torna su questa pagina';
+      });
+    })();
+  </script>
+</body>
+</html>
