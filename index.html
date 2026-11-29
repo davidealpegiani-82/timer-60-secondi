@@ -268,6 +268,20 @@
         ctx.fillRect(0, 0, canvasWidth, canvasHeight);
         if (!previewImage.complete || !previewImage.naturalWidth) return;
 
+        // La foto originale resta sempre come fondale a tutto schermo:
+        // leggermente sfocata e attenuata, così accompagna il countdown senza rubargli la scena.
+        const coverScale = Math.max(canvasWidth / previewImage.naturalWidth, canvasHeight / previewImage.naturalHeight);
+        const coverWidth = previewImage.naturalWidth * coverScale;
+        const coverHeight = previewImage.naturalHeight * coverScale;
+        ctx.save();
+        ctx.globalAlpha = 0.62;
+        ctx.filter = 'blur(3px) brightness(0.58) saturate(0.82)';
+        ctx.drawImage(previewImage, (canvasWidth - coverWidth) / 2, (canvasHeight - coverHeight) / 2, coverWidth, coverHeight);
+        ctx.restore();
+        // Velo scuro uniforme per mantenere leggibili numero e ghiera arancione.
+        ctx.fillStyle = 'rgba(0,0,0,0.30)';
+        ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+
         const scale = Math.min(canvasWidth * 0.84 / previewImage.naturalWidth, canvasHeight * 0.72 / previewImage.naturalHeight);
         const imageWidth = previewImage.naturalWidth * scale;
         const imageHeight = previewImage.naturalHeight * scale;
