@@ -347,6 +347,7 @@
         if (document.visibilityState === 'visible') keepScreenAwake();
       });
 
+      resizeConstructionCanvas();
       keepScreenAwake();
       requestAnimationFrame(updateTimer);
     })();
