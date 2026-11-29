@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#000000">
-  <title>Giorgia Andrea – 60 Secondi</title>
+  <title>Giorgia Andrea</title>
   <link rel="preload" as="image" href="IMG_20261128_151544_390.jpg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -55,15 +55,6 @@
       padding: 16px;
       transition: opacity .3s ease;
       text-shadow: 0 2px 18px rgba(0,0,0,.9);
-    }
-    #timer-title {
-      font-size: clamp(12px, 2.5vw, 18px);
-      font-weight: 400;
-      letter-spacing: .25em;
-      text-transform: uppercase;
-      color: #f0b184;
-      text-shadow: 0 2px 12px #000;
-      margin: 0 0 clamp(22px, 5vh, 36px);
     }
     #ring-wrap {
       position: relative;
@@ -128,14 +119,12 @@
         width: min(68vh, 68dvh, 390px);
         height: min(68vh, 68dvh, 390px);
       }
-      #timer-title { margin-bottom: 12px; }
     }
   </style>
 </head>
 <body>
   <canvas id="construction-canvas" aria-hidden="true"></canvas>
-  <main id="timer-container" aria-label="Conto alla rovescia di 60 secondi">
-    <h1 id="timer-title">60 Secondi</h1>
+  <main id="timer-container" aria-label="Conto alla rovescia">
     <div id="ring-wrap">
       <svg id="ring" viewBox="0 0 240 240" aria-hidden="true">
         <defs>
@@ -255,22 +244,6 @@
           ctx.restore();
         }
 
-        // Griglia tecnica molto discreta, che si dissolve man mano che l'immagine si completa.
-        if (progress < 0.72) {
-          ctx.save();
-          ctx.globalAlpha = (1 - progress / .72) * .22;
-          ctx.strokeStyle = '#e28a50';
-          ctx.lineWidth = Math.max(1, dpr * .45);
-          for (let c = 1; c < COLS; c += 2) {
-            const x = dx + c * tileW;
-            ctx.beginPath(); ctx.moveTo(x, dy); ctx.lineTo(x, dy + dh); ctx.stroke();
-          }
-          for (let r = 1; r < ROWS; r += 2) {
-            const y = dy + r * tileH;
-            ctx.beginPath(); ctx.moveTo(dx, y); ctx.lineTo(dx + dw, y); ctx.stroke();
-          }
-          ctx.restore();
-        }
       }
 
       window.addEventListener('resize', () => {
