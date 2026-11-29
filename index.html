@@ -179,6 +179,16 @@
       const columns = 10;
       const rows = 14;
       const totalTiles = columns * rows;
+      // Hash deterministico: assegna a ogni tassello un valore pseudo-casuale stabile.
+      // Evita dipendenze esterne e garantisce che l'ordine sia pronto prima dell'avvio.
+      function seededValue(index, seed) {
+        let value = (index + 1) ^ (seed * 0x45d9f3b);
+        value = Math.imul(value ^ (value >>> 16), 0x45d9f3b);
+        value = Math.imul(value ^ (value >>> 16), 0x45d9f3b);
+        value = (value ^ (value >>> 16)) >>> 0;
+        return value / 4294967296;
+      }
+
       // Calcolata una sola volta: non ordinare 140 tasselli a ogni fotogramma.
       const revealOrder = Array.from({ length: totalTiles }, (_, index) => index)
         .sort((a, b) => seededValue(a, 29) - seededValue(b, 29));
