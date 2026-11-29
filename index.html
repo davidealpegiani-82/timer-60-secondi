@@ -220,8 +220,9 @@
 
         // Sagoma iniziale tenue, simile a un disegno tecnico sotto il progetto.
         ctx.save();
-        ctx.globalAlpha = 0.19;
-        ctx.filter = 'grayscale(1) contrast(1.25) brightness(.72)';
+        ctx.globalAlpha = 0.14;
+        // La foto resta volutamente molto sfocata nella fase iniziale.
+        ctx.filter = 'grayscale(1) blur(' + (10 * dpr) + 'px) contrast(1.15) brightness(.62)';
         ctx.drawImage(constructionImage, dx, dy, dw, dh);
         ctx.restore();
 
@@ -246,24 +247,11 @@
           ctx.beginPath();
           ctx.rect(tx, ty, tileW + .5, tileH + .5);
           ctx.clip();
-          ctx.globalAlpha = 0.18 + 0.82 * Math.min(1, (progress * total - n));
-          ctx.filter = 'none';
+          ctx.globalAlpha = 0.12 + 0.70 * Math.min(1, (progress * total - n));
+          // Anche i tasselli rivelati restano morbidi: la foto si riconosce
+          // gradualmente, senza anticipare troppo l'immagine finale.
+          ctx.filter = 'blur(' + (3 * dpr) + 'px)';
           ctx.drawImage(constructionImage, sx, sy, sw, sh, tx, ty, tileW + .5, tileH + .5);
-          ctx.restore();
-        }
-
-        // Tracciati sottili arancio: danno l'impressione di linee di costruzione.
-        if (progress < 0.98) {
-          const scanY = dy + dh * progress;
-          ctx.save();
-          ctx.strokeStyle = 'rgba(255,154,82,.48)';
-          ctx.lineWidth = Math.max(1, dpr * .7);
-          ctx.shadowColor = 'rgba(255,120,45,.8)';
-          ctx.shadowBlur = 9 * dpr;
-          ctx.beginPath();
-          ctx.moveTo(dx, scanY);
-          ctx.lineTo(dx + dw, scanY);
-          ctx.stroke();
           ctx.restore();
         }
 
