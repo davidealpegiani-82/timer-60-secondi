@@ -203,6 +203,12 @@
         }
       }
 
+      function revealFinalImage() {
+        if (!finished || !finalImage.naturalWidth) return;
+        imageContainer.setAttribute('aria-hidden', 'false');
+        requestAnimationFrame(() => imageContainer.classList.add('visible'));
+      }
+
       function finishTimer() {
         if (finished) return;
         finished = true;
@@ -212,10 +218,7 @@
         playEndSound();
 
         // La foto compare solo allo scadere: durante il countdown il fondale resta nero puro.
-        if (finalImage.complete && finalImage.naturalWidth > 0) {
-          imageContainer.setAttribute('aria-hidden', 'false');
-          requestAnimationFrame(() => imageContainer.classList.add('visible'));
-        }
+        if (finalImage.complete && finalImage.naturalWidth > 0) revealFinalImage();
         window.setTimeout(() => {
           timerContainer.style.display = 'none';
           keepScreenAwake();
@@ -227,9 +230,7 @@
         imageContainer.classList.add('image-error');
       });
 
-      finalImage.addEventListener('load', () => {
-        // Nessuna visualizzazione anticipata: l'immagine viene mostrata solo da finishTimer().
-      });
+      finalImage.addEventListener('load', revealFinalImage);
 
       function updateTimer(now) {
         if (startTime === null) startTime = now;
