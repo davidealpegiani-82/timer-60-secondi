@@ -53,7 +53,7 @@
       text-align: center;
       width: 100%;
       padding: 16px;
-      transition: opacity .3s ease;
+      transition: opacity .85s ease, transform .85s ease, filter .85s ease;
       text-shadow: 0 2px 24px rgba(0,0,0,1), 0 0 42px rgba(0,0,0,.95);
     }
     #ring-wrap {
@@ -97,8 +97,9 @@
       height: 100dvh;
       background: #000;
       opacity: 0;
-      transition: opacity .45s ease-in-out;
+      transition: opacity 1.25s cubic-bezier(.22,.61,.36,1);
     }
+    #image-container.visible { opacity: 1; }
     #image-container.hidden { display: none; }
     #final-image {
       display: block;
@@ -106,7 +107,10 @@
       height: 100%;
       object-fit: contain;
       object-position: center;
+      transform: scale(1.035);
+      transition: transform 1.8s cubic-bezier(.2,.65,.3,1);
     }
+    #image-container.visible #final-image { transform: scale(1); }
     #error-msg {
       color: #aaa;
       font-size: 14px;
@@ -226,18 +230,21 @@
         if (finished) return;
         finished = true;
 
+        // Dissolvenza incrociata: il timer si ritira mentre la foto entra gradualmente a fuoco.
         timerContainer.style.opacity = '0';
+        timerContainer.style.transform = 'scale(.97)';
+        timerContainer.style.filter = 'blur(5px)';
         playEndSound();
 
+        imageContainer.classList.remove('hidden');
+        requestAnimationFrame(() => {
+          imageContainer.classList.add('visible');
+        });
         window.setTimeout(() => {
           timerContainer.style.display = 'none';
-          imageContainer.classList.remove('hidden');
-          requestAnimationFrame(() => {
-            imageContainer.style.opacity = '1';
-          });
           // La foto resta visibile fino alla chiusura o al ricaricamento della pagina.
           keepScreenAwake();
-        }, 300);
+        }, 850);
       }
 
       finalImage.addEventListener('error', () => {
@@ -253,11 +260,6 @@
         constructionCanvas.height = Math.round(canvasHeight * pixelRatio);
         constructionContext.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
         drawConstruction(0);
-      }
-
-      function seededValue(index, salt) {
-        const value = Math.sin(index * 127.1 + salt * 311.7) * 43758.5453;
-        return value - Math.floor(value);
       }
 
       function drawConstruction(progress) {
@@ -306,26 +308,6 @@
           ctx.globalAlpha = 0.12 + 0.48 * Math.min(1, tileProgress / 1.2);
           ctx.filter = 'blur(3px) brightness(0.42) saturate(0.62)';
           ctx.drawImage(previewImage, left, top, coverWidth, coverHeight);
-          ctx.restore();
-        }
-
-        // Una griglia editoriale molto discreta accompagna la composizione e poi scompare.
-        const guideFade = Math.max(0, 1 - progress / 0.72);
-        if (guideFade > 0.01) {
-          ctx.save();
-          ctx.globalAlpha = guideFade * 0.34;
-          ctx.strokeStyle = '#e5a06e';
-          ctx.lineWidth = 0.7;
-          ctx.setLineDash([3, 6]);
-          for (let i = 1; i < 6; i++) {
-            const x = canvasWidth * i / 6;
-            ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvasHeight); ctx.stroke();
-          }
-          for (let i = 1; i < 8; i++) {
-            const y = canvasHeight * i / 8;
-            ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvasWidth, y); ctx.stroke();
-          }
-          ctx.setLineDash([]);
           ctx.restore();
         }
 
