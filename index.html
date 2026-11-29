@@ -34,14 +34,24 @@
       min-height: 100vh;
       background: #000;
     }
-    #construction-canvas {
+    #preview-image {
       position: fixed;
-      inset: 0;
+      inset: -32px;
+      z-index: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background: #000;
+      pointer-events: none;
+    }
+    #preview-image img {
       width: 100%;
       height: 100%;
-      z-index: 0;
-      pointer-events: none;
-      background: #000;
+      object-fit: contain;
+      opacity: .24;
+      filter: blur(30px) grayscale(1) brightness(.42);
+      transform: scale(1.08);
     }
     #timer-container {
       position: relative;
@@ -123,7 +133,7 @@
   </style>
 </head>
 <body>
-  <canvas id="construction-canvas" aria-hidden="true"></canvas>
+  <div id="preview-image" aria-hidden="true"><img src="IMG_20261128_151544_390.jpg" alt=""></div>
   <main id="timer-container" aria-label="Conto alla rovescia">
     <div id="ring-wrap">
       <svg id="ring" viewBox="0 0 240 240" aria-hidden="true">
@@ -160,105 +170,6 @@
       const imageContainer = document.getElementById('image-container');
       const finalImage = document.getElementById('final-image');
       const errorMsg = document.getElementById('error-msg');
-      const constructionCanvas = document.getElementById('construction-canvas');
-      const ctx = constructionCanvas.getContext('2d', { alpha: false });
-      const constructionImage = new Image();
-      constructionImage.src = finalImage.src;
-      let canvasWidth = 0;
-      let canvasHeight = 0;
-      let tileOrder = [];
-      const COLS = 24;
-      const ROWS = 34;
-      let lastConstructionFrame = -1;
-
-      function resizeConstructionCanvas() {
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        canvasWidth = Math.max(1, Math.round(window.innerWidth * dpr));
-        canvasHeight = Math.max(1, Math.round(window.innerHeight * dpr));
-        constructionCanvas.width = canvasWidth;
-        constructionCanvas.height = canvasHeight;
-        constructionCanvas.style.width = window.innerWidth + 'px';
-        constructionCanvas.style.height = window.innerHeight + 'px';
-        tileOrder = Array.from({ length: COLS * ROWS }, (_, i) => i);
-        // Ordine pseudo-casuale stabile: la foto si assembla come un progetto a tasselli.
-        let seed = 20261128;
-        const random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-        for (let i = tileOrder.length - 1; i > 0; i--) {
-          const j = Math.floor(random() * (i + 1));
-          [tileOrder[i], tileOrder[j]] = [tileOrder[j], tileOrder[i]];
-        }
-      }
-
-      function renderConstruction(elapsedSeconds) {
-        if (!ctx || !constructionImage.complete || !constructionImage.naturalWidth) return;
-        // 12 aggiornamenti al secondo bastano per l'effetto e alleggeriscono i telefoni.
-        const frame = Math.floor(elapsedSeconds * 12);
-        if (frame === lastConstructionFrame) return;
-        lastConstructionFrame = frame;
-        const w = canvasWidth;
-        const h = canvasHeight;
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        ctx.fillStyle = '#050607';
-        ctx.fillRect(0, 0, w, h);
-
-        const scale = Math.min(w / constructionImage.naturalWidth, h / constructionImage.naturalHeight);
-        const dw = constructionImage.naturalWidth * scale;
-        const dh = constructionImage.naturalHeight * scale;
-        const dx = (w - dw) / 2;
-        const dy = (h - dh) / 2;
-
-        // Sagoma iniziale tenue, simile a un disegno tecnico sotto il progetto.
-        ctx.save();
-        ctx.globalAlpha = 0.14;
-        // La foto resta volutamente molto sfocata nella fase iniziale.
-        ctx.filter = 'grayscale(1) blur(' + (10 * dpr) + 'px) contrast(1.15) brightness(.62)';
-        ctx.drawImage(constructionImage, dx, dy, dw, dh);
-        ctx.restore();
-
-        const progress = Math.max(0, Math.min(1, elapsedSeconds / DURATION));
-        const tileW = dw / COLS;
-        const tileH = dh / ROWS;
-        const total = tileOrder.length;
-        const revealCount = Math.floor(progress * total);
-
-        // Ogni tassello passa dal tratto tecnico alla fotografia a colori.
-        for (let n = 0; n < revealCount; n++) {
-          const index = tileOrder[n];
-          const col = index % COLS;
-          const row = Math.floor(index / COLS);
-          const sx = col * constructionImage.naturalWidth / COLS;
-          const sy = row * constructionImage.naturalHeight / ROWS;
-          const sw = constructionImage.naturalWidth / COLS + 1;
-          const sh = constructionImage.naturalHeight / ROWS + 1;
-          const tx = dx + col * tileW;
-          const ty = dy + row * tileH;
-          ctx.save();
-          ctx.beginPath();
-          ctx.rect(tx, ty, tileW + .5, tileH + .5);
-          ctx.clip();
-          ctx.globalAlpha = 0.12 + 0.70 * Math.min(1, (progress * total - n));
-          // Anche i tasselli rivelati restano morbidi: la foto si riconosce
-          // gradualmente, senza anticipare troppo l'immagine finale.
-          ctx.filter = 'blur(' + (3 * dpr) + 'px)';
-          ctx.drawImage(constructionImage, sx, sy, sw, sh, tx, ty, tileW + .5, tileH + .5);
-          ctx.restore();
-        }
-
-      }
-
-      window.addEventListener('resize', () => {
-        resizeConstructionCanvas();
-        lastConstructionFrame = -1;
-        if (startTime !== null && !finished) renderConstruction((performance.now() - startTime) / 1000);
-      });
-      constructionImage.addEventListener('load', () => {
-        resizeConstructionCanvas();
-        renderConstruction(0);
-      });
-      if (constructionImage.complete && constructionImage.naturalWidth) {
-        resizeConstructionCanvas();
-      }
-
       let startTime = null;
       let finished = false;
       let wakeLock = null;
@@ -344,7 +255,6 @@
 
         countdownEl.textContent = String(seconds);
         progressRing.style.strokeDashoffset = String(CIRCUMFERENCE * (1 - remaining / DURATION));
-        renderConstruction(elapsed);
 
         if (remaining > 0) {
           requestAnimationFrame(updateTimer);
