@@ -34,24 +34,14 @@
       min-height: 100vh;
       background: #000;
     }
-    #preview-image {
+    #construction-canvas {
       position: fixed;
-      inset: -32px;
+      inset: 0;
       z-index: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-      background: #000;
-      pointer-events: none;
-    }
-    #preview-image img {
+      display: block;
       width: 100%;
       height: 100%;
-      object-fit: contain;
-      opacity: .24;
-      filter: blur(30px) grayscale(1) brightness(.42);
-      transform: scale(1.08);
+      pointer-events: none;
     }
     #timer-container {
       position: relative;
@@ -133,7 +123,7 @@
   </style>
 </head>
 <body>
-  <div id="preview-image" aria-hidden="true"><img src="IMG_20261128_151544_390.jpg" alt=""></div>
+  <canvas id="construction-canvas" aria-hidden="true"></canvas>
   <main id="timer-container" aria-label="Conto alla rovescia">
     <div id="ring-wrap">
       <svg id="ring" viewBox="0 0 240 240" aria-hidden="true">
@@ -170,6 +160,14 @@
       const imageContainer = document.getElementById('image-container');
       const finalImage = document.getElementById('final-image');
       const errorMsg = document.getElementById('error-msg');
+      const constructionCanvas = document.getElementById('construction-canvas');
+      const constructionContext = constructionCanvas.getContext('2d');
+      const previewImage = new Image();
+      previewImage.decoding = 'async';
+      previewImage.src = 'IMG_20261128_151544_390.jpg';
+      let canvasWidth = 0;
+      let canvasHeight = 0;
+      let pixelRatio = 1;
       let startTime = null;
       let finished = false;
       let wakeLock = null;
@@ -247,14 +245,90 @@
         errorMsg.classList.remove('hidden');
       });
 
+      function resizeConstructionCanvas() {
+        pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+        canvasWidth = window.innerWidth;
+        canvasHeight = window.innerHeight;
+        constructionCanvas.width = Math.round(canvasWidth * pixelRatio);
+        constructionCanvas.height = Math.round(canvasHeight * pixelRatio);
+        constructionContext.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+        drawConstruction(0);
+      }
+
+      function seededValue(index, salt) {
+        const value = Math.sin(index * 127.1 + salt * 311.7) * 43758.5453;
+        return value - Math.floor(value);
+      }
+
+      function drawConstruction(progress) {
+        if (!constructionContext || !canvasWidth || !canvasHeight) return;
+        const ctx = constructionContext;
+        ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+        ctx.fillStyle = '#000';
+        ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+        if (!previewImage.complete || !previewImage.naturalWidth) return;
+
+        const scale = Math.min(canvasWidth / previewImage.naturalWidth, canvasHeight / previewImage.naturalHeight);
+        const imageWidth = previewImage.naturalWidth * scale;
+        const imageHeight = previewImage.naturalHeight * scale;
+        const imageLeft = (canvasWidth - imageWidth) / 2;
+        const imageTop = (canvasHeight - imageHeight) / 2;
+
+        // Frammenti fotografici che si ricompongono: ogni tessera parte leggermente
+        // fuori posizione e ruotata, poi si assesta nel punto esatto.
+        const columns = 9;
+        const rows = 13;
+        const tileWidth = imageWidth / columns;
+        const tileHeight = imageHeight / rows;
+        const count = columns * rows;
+
+        for (let index = 0; index < count; index++) {
+          const col = index % columns;
+          const row = Math.floor(index / columns);
+          const sx = col * previewImage.naturalWidth / columns;
+          const sy = row * previewImage.naturalHeight / rows;
+          const sw = previewImage.naturalWidth / columns;
+          const sh = previewImage.naturalHeight / rows;
+          const dx = imageLeft + col * tileWidth;
+          const dy = imageTop + row * tileHeight;
+          const cx = dx + tileWidth / 2;
+          const cy = dy + tileHeight / 2;
+
+          const delay = seededValue(index, 1) * 0.48;
+          const localProgress = Math.max(0, Math.min(1, (progress - delay) / (1 - delay)));
+          const eased = 1 - Math.pow(1 - localProgress, 3);
+          const angle = (seededValue(index, 2) - 0.5) * 0.22 * (1 - eased);
+          const offsetX = (seededValue(index, 3) - 0.5) * tileWidth * 1.35 * (1 - eased);
+          const offsetY = (seededValue(index, 4) - 0.5) * tileHeight * 1.35 * (1 - eased);
+
+          ctx.save();
+          ctx.translate(cx + offsetX, cy + offsetY);
+          ctx.rotate(angle);
+          ctx.globalAlpha = 0.76 + 0.24 * eased;
+          ctx.filter = 'blur(' + (1.25 * (1 - eased)) + 'px)';
+          ctx.drawImage(
+            previewImage,
+            sx, sy, sw, sh,
+            -tileWidth / 2 - 0.35, -tileHeight / 2 - 0.35,
+            tileWidth + 0.7, tileHeight + 0.7
+          );
+          ctx.restore();
+        }
+      }
+
+      previewImage.addEventListener('load', () => drawConstruction(0));
+      window.addEventListener('resize', resizeConstructionCanvas, { passive: true });
+
       function updateTimer(now) {
         if (startTime === null) startTime = now;
         const elapsed = (now - startTime) / 1000;
         const remaining = Math.max(0, DURATION - elapsed);
         const seconds = Math.ceil(remaining);
+        const progress = Math.min(1, elapsed / DURATION);
 
         countdownEl.textContent = String(seconds);
         progressRing.style.strokeDashoffset = String(CIRCUMFERENCE * (1 - remaining / DURATION));
+        drawConstruction(progress);
 
         if (remaining > 0) {
           requestAnimationFrame(updateTimer);
