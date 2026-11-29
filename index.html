@@ -178,8 +178,9 @@
       let canvasWidth = 0;
       let canvasHeight = 0;
       let tileOrder = [];
-      const COLS = 34;
-      const ROWS = 48;
+      const COLS = 24;
+      const ROWS = 34;
+      let lastConstructionFrame = -1;
 
       function resizeConstructionCanvas() {
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -201,6 +202,10 @@
 
       function renderConstruction(elapsedSeconds) {
         if (!ctx || !constructionImage.complete || !constructionImage.naturalWidth) return;
+        // 12 aggiornamenti al secondo bastano per l'effetto e alleggeriscono i telefoni.
+        const frame = Math.floor(elapsedSeconds * 12);
+        if (frame === lastConstructionFrame) return;
+        lastConstructionFrame = frame;
         const w = canvasWidth;
         const h = canvasHeight;
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -282,6 +287,7 @@
 
       window.addEventListener('resize', () => {
         resizeConstructionCanvas();
+        lastConstructionFrame = -1;
         if (startTime !== null && !finished) renderConstruction((performance.now() - startTime) / 1000);
       });
       constructionImage.addEventListener('load', () => {
