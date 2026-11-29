@@ -175,6 +175,13 @@
       let startTime = null;
       let finished = false;
       let wakeLock = null;
+      let lastCanvasDrawAt = 0;
+      const columns = 10;
+      const rows = 14;
+      const totalTiles = columns * rows;
+      // Calcolata una sola volta: non ordinare 140 tasselli a ogni fotogramma.
+      const revealOrder = Array.from({ length: totalTiles }, (_, index) => index)
+        .sort((a, b) => seededValue(a, 29) - seededValue(b, 29));
 
       progressRing.style.strokeDasharray = String(CIRCUMFERENCE);
       progressRing.style.strokeDashoffset = '0';
@@ -284,18 +291,12 @@
 
         // Svelamento reale: tasselli della fotografia nitida entrano uno dopo l'altro
         // in ordine deterministico e con una breve dissolvenza, per tutta la durata del timer.
-        const columns = 10;
-        const rows = 14;
-        const total = columns * rows;
-        const revealOrder = Array.from({ length: total }, (_, index) => index)
-          .sort((a, b) => seededValue(a, 29) - seededValue(b, 29));
         const cellWidth = canvasWidth / columns;
         const cellHeight = canvasHeight / rows;
         const fadeDuration = 0.035;
-        for (let rank = 0; rank < total; rank++) {
-          const tileProgress = progress * (total + 1) - rank;
+        for (let rank = 0; rank < totalTiles; rank++) {
+          const tileProgress = progress * (totalTiles + 1) - rank;
           if (tileProgress <= 0) continue;
-          const alpha = Math.min(1, tileProgress / (fadeDuration * total));
           const index = revealOrder[rank];
           const col = index % columns;
           const row = Math.floor(index / columns);
@@ -327,7 +328,12 @@
 
         countdownEl.textContent = String(seconds);
         progressRing.style.strokeDashoffset = String(CIRCUMFERENCE * (1 - remaining / DURATION));
-        drawConstruction(progress);
+        // Il countdown resta fluido a 60 fps; il canvas, molto più costoso,
+        // viene aggiornato 10 volte al secondo.
+        if (now - lastCanvasDrawAt >= 100 || remaining <= 0) {
+          drawConstruction(progress);
+          lastCanvasDrawAt = now;
+        }
 
         if (remaining > 0) {
           requestAnimationFrame(updateTimer);
