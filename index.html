@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#000000">
+  <link rel="preload" as="image" href="IMG_20261128_151544_390.jpg">
   <title>Giorgia Andrea</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -44,7 +45,40 @@
       width: 100%;
       padding: 16px;
       text-shadow: 0 2px 24px rgba(0,0,0,1), 0 0 42px rgba(0,0,0,.95);
+      transition: opacity 3s ease-in-out, transform 3s ease-in-out, filter 3s ease-in-out;
     }
+    #timer-container.fading-out {
+      opacity: 0;
+      transform: scale(.97);
+      filter: blur(5px);
+    }
+    #image-container {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      background: #000;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 3.2s cubic-bezier(.22,.61,.36,1);
+    }
+    #image-container.visible { opacity: 1; }
+    #final-image {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      object-position: center;
+      transform: scale(1.035);
+      transition: transform 4s cubic-bezier(.2,.65,.3,1);
+    }
+    #image-container.visible #final-image { transform: scale(1); }
+    #image-container.image-error { display: none; }
     #ring-wrap {
       position: relative;
       display: flex;
@@ -101,6 +135,9 @@
       <div id="countdown" aria-live="off">60</div>
     </div>
   </main>
+  <div id="image-container" aria-label="Immagine finale" aria-hidden="true">
+    <img id="final-image" src="IMG_20261128_151544_390.jpg" alt="Immagine finale" decoding="async">
+  </div>
 
   <script>
     (() => {
@@ -109,6 +146,9 @@
       const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
       const countdownEl = document.getElementById('countdown');
       const progressRing = document.getElementById('progress-ring');
+      const timerContainer = document.getElementById('timer-container');
+      const imageContainer = document.getElementById('image-container');
+      const finalImage = document.getElementById('final-image');
       let startTime = null;
       let finished = false;
       let wakeLock = null;
@@ -168,9 +208,28 @@
         finished = true;
         countdownEl.textContent = '0';
         progressRing.style.strokeDashoffset = String(CIRCUMFERENCE);
+        timerContainer.classList.add('fading-out');
         playEndSound();
-        keepScreenAwake();
+
+        // La foto compare solo allo scadere: durante il countdown il fondale resta nero puro.
+        if (finalImage.complete && finalImage.naturalWidth > 0) {
+          imageContainer.setAttribute('aria-hidden', 'false');
+          requestAnimationFrame(() => imageContainer.classList.add('visible'));
+        }
+        window.setTimeout(() => {
+          timerContainer.style.display = 'none';
+          keepScreenAwake();
+        }, 3000);
       }
+
+      finalImage.addEventListener('error', () => {
+        // In caso di errore di caricamento, resta visibile la schermata nera.
+        imageContainer.classList.add('image-error');
+      });
+
+      finalImage.addEventListener('load', () => {
+        // Nessuna visualizzazione anticipata: l'immagine viene mostrata solo da finishTimer().
+      });
 
       function updateTimer(now) {
         if (startTime === null) startTime = now;
