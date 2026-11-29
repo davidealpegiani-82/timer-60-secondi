@@ -2,138 +2,267 @@
 <html lang="it">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>60 Secondi</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <title>Giorgia Andrea – 60 Secondi</title>
+  <link rel="preload" as="image" href="IMG_20261128_151544_390.jpg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
   <style>
+    * { box-sizing: border-box; }
     html, body {
-      background-color: #000000;
-      color: #ffffff;
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #000;
+      color: #fff;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif;
       margin: 0;
       padding: 0;
       width: 100%;
       height: 100%;
+      min-height: 100%;
       overflow: hidden;
       user-select: none;
       -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
     }
-
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100dvh;
+      min-height: 100vh;
+      background: #000;
+    }
+    #timer-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      width: 100%;
+      padding: 16px;
+      transition: opacity .3s ease;
+    }
+    #timer-title {
+      font-size: clamp(12px, 2.5vw, 18px);
+      font-weight: 400;
+      letter-spacing: .25em;
+      text-transform: uppercase;
+      color: #999;
+      margin: 0 0 clamp(22px, 5vh, 36px);
+    }
+    #ring-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: min(78vw, 78vh, 390px);
+      height: min(78vw, 78vh, 390px);
+      width: min(78vw, 78dvh, 390px);
+      height: min(78vw, 78dvh, 390px);
+    }
+    #ring {
+      width: 100%;
+      height: 100%;
+      transform: rotate(-90deg);
+      filter: drop-shadow(0 0 12px rgba(184, 80, 20, .35));
+    }
+    #countdown {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(64px, 17vw, 112px);
+      font-weight: 600;
+      letter-spacing: -.04em;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
     #image-container {
-      transition: opacity 0.4s ease-in-out;
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      background: #000;
+      opacity: 0;
+      transition: opacity .45s ease-in-out;
     }
-
-    .burnished-ring-glow {
-      filter: drop-shadow(0 0 12px rgba(184, 80, 20, 0.35));
+    #image-container.hidden { display: none; }
+    #final-image {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      object-position: center;
+    }
+    #error-msg {
+      color: #aaa;
+      font-size: 14px;
+      padding: 24px;
+      text-align: center;
+    }
+    #error-msg.hidden { display: none; }
+    @media (orientation: landscape) {
+      #ring-wrap {
+        width: min(68vh, 68dvh, 390px);
+        height: min(68vh, 68dvh, 390px);
+      }
+      #timer-title { margin-bottom: 12px; }
     }
   </style>
 </head>
-<body class="bg-black text-white flex items-center justify-center min-h-screen w-full relative">
-
-  <main id="timer-container" class="flex flex-col items-center justify-center text-center px-4 w-full transition-opacity duration-300">
-    <h1 class="text-sm sm:text-base md:text-lg font-normal tracking-[0.25em] uppercase text-neutral-400 mb-6 sm:mb-8">
-      60 Secondi
-    </h1>
-
-    <div class="relative flex items-center justify-center w-64 h-64 sm:w-80 sm:h-80 md:w-96 md:h-96">
-      <svg class="w-full h-full -rotate-90 transform burnished-ring-glow" viewBox="0 0 240 240">
+<body>
+  <main id="timer-container" aria-label="Conto alla rovescia di 60 secondi">
+    <h1 id="timer-title">60 Secondi</h1>
+    <div id="ring-wrap">
+      <svg id="ring" viewBox="0 0 240 240" aria-hidden="true">
         <defs>
           <linearGradient id="burnished-orange" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stop-color="#D96B27" />
-            <stop offset="45%" stop-color="#B85014" />
-            <stop offset="100%" stop-color="#7A3008" />
+            <stop offset="0%" stop-color="#D96B27"/>
+            <stop offset="45%" stop-color="#B85014"/>
+            <stop offset="100%" stop-color="#7A3008"/>
           </linearGradient>
         </defs>
-
-        <circle
-          cx="120"
-          cy="120"
-          r="106"
-          fill="none"
-          stroke="#241005"
-          stroke-width="7"
-        />
-
-        <circle
-          id="progress-ring"
-          cx="120"
-          cy="120"
-          r="106"
-          fill="none"
-          stroke="url(#burnished-orange)"
-          stroke-width="7"
-          stroke-linecap="round"
-          stroke-dasharray="666.0176"
-          stroke-dashoffset="0"
-        />
+        <circle cx="120" cy="120" r="106" fill="none" stroke="#241005" stroke-width="7"/>
+        <circle id="progress-ring" cx="120" cy="120" r="106" fill="none"
+          stroke="url(#burnished-orange)" stroke-width="7" stroke-linecap="round"
+          stroke-dasharray="666.0176" stroke-dashoffset="0"/>
       </svg>
-
-      <div id="countdown" class="absolute inset-0 flex items-center justify-center text-6xl sm:text-7xl md:text-8xl font-semibold tracking-tight leading-none tabular-nums text-white">
-        60
-      </div>
+      <div id="countdown" aria-live="off">60</div>
     </div>
   </main>
 
-  <div id="image-container" class="hidden fixed inset-0 w-full h-full bg-black flex items-center justify-center z-50 opacity-0">
-    <img
-      id="final-image"
-      src="IMG_20261128_151544_390.jpg"
-      alt="Immagine finale"
-      class="w-full h-full object-contain"
-      onerror="this.style.display='none'; document.getElementById('error-msg').classList.remove('hidden');"
-    >
-    <p id="error-msg" class="hidden text-neutral-400 text-sm px-6 text-center">
-      Impossibile caricare IMG_20261128_151544_390.jpg dal repository
-    </p>
+  <div id="image-container" class="hidden" aria-label="Immagine finale">
+    <img id="final-image" src="IMG_20261128_151544_390.jpg" alt="Immagine finale" decoding="async">
+    <p id="error-msg" class="hidden">Impossibile caricare l'immagine finale.</p>
   </div>
 
   <script>
-    const DURATION = 60;
-    const CIRCUMFERENCE = 2 * Math.PI * 106;
+    (() => {
+      const DURATION = 60;
+      const RADIUS = 106;
+      const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
-    const countdownEl = document.getElementById('countdown');
-    const progressRing = document.getElementById('progress-ring');
-    const timerContainer = document.getElementById('timer-container');
-    const imageContainer = document.getElementById('image-container');
+      const countdownEl = document.getElementById('countdown');
+      const progressRing = document.getElementById('progress-ring');
+      const timerContainer = document.getElementById('timer-container');
+      const imageContainer = document.getElementById('image-container');
+      const finalImage = document.getElementById('final-image');
+      const errorMsg = document.getElementById('error-msg');
 
-    progressRing.style.strokeDasharray = `${CIRCUMFERENCE}`;
-    progressRing.style.strokeDashoffset = '0';
+      let startTime = null;
+      let finished = false;
+      let wakeLock = null;
 
-    const startTime = performance.now();
+      progressRing.style.strokeDasharray = String(CIRCUMFERENCE);
+      progressRing.style.strokeDashoffset = '0';
 
-    function updateTimer(now) {
-      const elapsedSeconds = (now - startTime) / 1000;
-      const remainingSeconds = Math.max(0, DURATION - elapsedSeconds);
-
-      const displaySeconds = Math.ceil(remainingSeconds);
-      countdownEl.textContent = displaySeconds;
-
-      const progress = remainingSeconds / DURATION;
-      const offset = CIRCUMFERENCE * (1 - progress);
-      progressRing.style.strokeDashoffset = offset;
-
-      if (remainingSeconds > 0) {
-        requestAnimationFrame(updateTimer);
-      } else {
-        showFinalImage();
+      async function keepScreenAwake() {
+        try {
+          if ('wakeLock' in navigator && document.visibilityState === 'visible' && !wakeLock) {
+            wakeLock = await navigator.wakeLock.request('screen');
+            wakeLock.addEventListener('release', () => { wakeLock = null; });
+          }
+        } catch (_) {
+          // Il browser o il dispositivo potrebbe non supportare il blocco schermo.
+        }
       }
-    }
 
-    function showFinalImage() {
-      timerContainer.style.opacity = '0';
-      setTimeout(() => {
-        timerContainer.classList.add('hidden');
-        imageContainer.classList.remove('hidden');
-        requestAnimationFrame(() => {
-          imageContainer.style.opacity = '1';
-        });
-      }, 250);
-    }
+      async function tryFullscreen() {
+        const target = document.documentElement;
+        try {
+          if (!document.fullscreenElement && target.requestFullscreen) {
+            await target.requestFullscreen();
+          } else if (!document.fullscreenElement && target.webkitRequestFullscreen) {
+            target.webkitRequestFullscreen();
+          }
+        } catch (_) {
+          // I browser possono richiedere un gesto esplicito dell'utente.
+        }
+      }
 
-    requestAnimationFrame(updateTimer);
+      function playEndSound() {
+        try {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) return;
+          const audio = new AudioContextClass();
+          const oscillator = audio.createOscillator();
+          const gain = audio.createGain();
+          oscillator.type = 'sine';
+          oscillator.frequency.setValueAtTime(880, audio.currentTime);
+          oscillator.frequency.setValueAtTime(660, audio.currentTime + 0.22);
+          gain.gain.setValueAtTime(0.0001, audio.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.18, audio.currentTime + 0.025);
+          gain.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + 0.65);
+          oscillator.connect(gain);
+          gain.connect(audio.destination);
+          oscillator.start();
+          oscillator.stop(audio.currentTime + 0.7);
+          oscillator.addEventListener('ended', () => audio.close());
+        } catch (_) {
+          // L'audio può essere bloccato dalle impostazioni del browser.
+        }
+      }
+
+      function showFinalImage() {
+        if (finished) return;
+        finished = true;
+
+        timerContainer.style.opacity = '0';
+        playEndSound();
+
+        window.setTimeout(() => {
+          timerContainer.style.display = 'none';
+          imageContainer.classList.remove('hidden');
+          requestAnimationFrame(() => {
+            imageContainer.style.opacity = '1';
+          });
+          // La foto resta visibile fino alla chiusura o al ricaricamento della pagina.
+          keepScreenAwake();
+        }, 300);
+      }
+
+      finalImage.addEventListener('error', () => {
+        finalImage.style.display = 'none';
+        errorMsg.classList.remove('hidden');
+      });
+
+      function updateTimer(now) {
+        if (startTime === null) startTime = now;
+        const elapsed = (now - startTime) / 1000;
+        const remaining = Math.max(0, DURATION - elapsed);
+        const seconds = Math.ceil(remaining);
+
+        countdownEl.textContent = String(seconds);
+        progressRing.style.strokeDashoffset = String(CIRCUMFERENCE * (1 - remaining / DURATION));
+
+        if (remaining > 0) {
+          requestAnimationFrame(updateTimer);
+        } else {
+          showFinalImage();
+        }
+      }
+
+      // Un tocco durante il timer consente ai browser compatibili di entrare in fullscreen.
+      document.addEventListener('pointerdown', () => {
+        if (!finished) tryFullscreen();
+        keepScreenAwake();
+      }, { passive: true });
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') keepScreenAwake();
+      });
+
+      keepScreenAwake();
+      requestAnimationFrame(updateTimer);
+    })();
   </script>
 </body>
 </html>
