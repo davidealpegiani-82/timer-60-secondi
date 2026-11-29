@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#000000">
-  <title>Giorgia Andrea</title>
   <link rel="preload" as="image" href="IMG_20261128_151544_390.jpg">
+  <title>Giorgia Andrea</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
@@ -34,15 +34,6 @@
       min-height: 100vh;
       background: #000;
     }
-    #construction-canvas {
-      position: fixed;
-      inset: 0;
-      z-index: 0;
-      display: block;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-    }
     #timer-container {
       position: relative;
       z-index: 2;
@@ -53,9 +44,41 @@
       text-align: center;
       width: 100%;
       padding: 16px;
-      transition: opacity 3s ease-in-out, transform 3s ease-in-out, filter 3s ease-in-out;
       text-shadow: 0 2px 24px rgba(0,0,0,1), 0 0 42px rgba(0,0,0,.95);
+      transition: opacity 3s ease-in-out, transform 3s ease-in-out, filter 3s ease-in-out;
     }
+    #timer-container.fading-out {
+      opacity: 0;
+      transform: scale(.97);
+      filter: blur(5px);
+    }
+    #image-container {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      background: #000;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 3.2s cubic-bezier(.22,.61,.36,1);
+    }
+    #image-container.visible { opacity: 1; }
+    #final-image {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      object-position: center;
+      transform: scale(1.035);
+      transition: transform 4s cubic-bezier(.2,.65,.3,1);
+    }
+    #image-container.visible #final-image { transform: scale(1); }
+    #image-container.image-error { display: none; }
     #ring-wrap {
       position: relative;
       display: flex;
@@ -85,39 +108,6 @@
       font-variant-numeric: tabular-nums;
       text-shadow: 0 3px 28px rgba(0,0,0,1), 0 0 54px rgba(0,0,0,1);
     }
-    #image-container {
-      position: fixed;
-      inset: 0;
-      z-index: 10;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      width: 100vw;
-      height: 100vh;
-      height: 100dvh;
-      background: #000;
-      opacity: 0;
-      transition: opacity 3.2s cubic-bezier(.22,.61,.36,1);
-    }
-    #image-container.visible { opacity: 1; }
-    #image-container.hidden { display: none; }
-    #final-image {
-      display: block;
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      object-position: center;
-      transform: scale(1.035);
-      transition: transform 4s cubic-bezier(.2,.65,.3,1);
-    }
-    #image-container.visible #final-image { transform: scale(1); }
-    #error-msg {
-      color: #aaa;
-      font-size: 14px;
-      padding: 24px;
-      text-align: center;
-    }
-    #error-msg.hidden { display: none; }
     @media (orientation: landscape) {
       #ring-wrap {
         width: min(68vh, 68dvh, 390px);
@@ -127,7 +117,6 @@
   </style>
 </head>
 <body>
-  <canvas id="construction-canvas" aria-hidden="true"></canvas>
   <main id="timer-container" aria-label="Conto alla rovescia">
     <div id="ring-wrap">
       <svg id="ring" viewBox="0 0 240 240" aria-hidden="true">
@@ -146,10 +135,8 @@
       <div id="countdown" aria-live="off">60</div>
     </div>
   </main>
-
-  <div id="image-container" class="hidden" aria-label="Immagine finale">
+  <div id="image-container" aria-label="Immagine finale" aria-hidden="true">
     <img id="final-image" src="IMG_20261128_151544_390.jpg" alt="Immagine finale" decoding="async">
-    <p id="error-msg" class="hidden">Impossibile caricare l'immagine finale.</p>
   </div>
 
   <script>
@@ -157,41 +144,14 @@
       const DURATION = 60;
       const RADIUS = 106;
       const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
-
       const countdownEl = document.getElementById('countdown');
       const progressRing = document.getElementById('progress-ring');
       const timerContainer = document.getElementById('timer-container');
       const imageContainer = document.getElementById('image-container');
       const finalImage = document.getElementById('final-image');
-      const errorMsg = document.getElementById('error-msg');
-      const constructionCanvas = document.getElementById('construction-canvas');
-      const constructionContext = constructionCanvas.getContext('2d');
-      const previewImage = new Image();
-      previewImage.decoding = 'async';
-      previewImage.src = 'IMG_20261128_151544_390.jpg';
-      let canvasWidth = 0;
-      let canvasHeight = 0;
-      let pixelRatio = 1;
       let startTime = null;
       let finished = false;
       let wakeLock = null;
-      let lastCanvasDrawAt = 0;
-      const columns = 10;
-      const rows = 14;
-      const totalTiles = columns * rows;
-      // Hash deterministico: assegna a ogni tassello un valore pseudo-casuale stabile.
-      // Evita dipendenze esterne e garantisce che l'ordine sia pronto prima dell'avvio.
-      function seededValue(index, seed) {
-        let value = (index + 1) ^ (seed * 0x45d9f3b);
-        value = Math.imul(value ^ (value >>> 16), 0x45d9f3b);
-        value = Math.imul(value ^ (value >>> 16), 0x45d9f3b);
-        value = (value ^ (value >>> 16)) >>> 0;
-        return value / 4294967296;
-      }
-
-      // Calcolata una sola volta: non ordinare 140 tasselli a ogni fotogramma.
-      const revealOrder = Array.from({ length: totalTiles }, (_, index) => index)
-        .sort((a, b) => seededValue(a, 29) - seededValue(b, 29));
 
       progressRing.style.strokeDasharray = String(CIRCUMFERENCE);
       progressRing.style.strokeDashoffset = '0';
@@ -243,116 +203,50 @@
         }
       }
 
-      function showFinalImage() {
+      function revealFinalImage() {
+        if (!finished || !finalImage.naturalWidth) return;
+        imageContainer.setAttribute('aria-hidden', 'false');
+        requestAnimationFrame(() => imageContainer.classList.add('visible'));
+      }
+
+      function finishTimer() {
         if (finished) return;
         finished = true;
-
-        // Dissolvenza incrociata: il timer si ritira mentre la foto entra gradualmente a fuoco.
-        timerContainer.style.opacity = '0';
-        timerContainer.style.transform = 'scale(.97)';
-        timerContainer.style.filter = 'blur(5px)';
+        countdownEl.textContent = '0';
+        progressRing.style.strokeDashoffset = String(CIRCUMFERENCE);
+        timerContainer.classList.add('fading-out');
         playEndSound();
 
-        imageContainer.classList.remove('hidden');
-        requestAnimationFrame(() => {
-          imageContainer.classList.add('visible');
-        });
+        // La foto compare solo allo scadere: durante il countdown il fondale resta nero puro.
+        if (finalImage.complete && finalImage.naturalWidth > 0) revealFinalImage();
         window.setTimeout(() => {
           timerContainer.style.display = 'none';
-          // La foto resta visibile fino alla chiusura o al ricaricamento della pagina.
           keepScreenAwake();
         }, 3000);
       }
 
       finalImage.addEventListener('error', () => {
-        finalImage.style.display = 'none';
-        errorMsg.classList.remove('hidden');
+        // In caso di errore di caricamento, resta visibile la schermata nera.
+        imageContainer.classList.add('image-error');
       });
 
-      function resizeConstructionCanvas() {
-        pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
-        canvasWidth = window.innerWidth;
-        canvasHeight = window.innerHeight;
-        constructionCanvas.width = Math.round(canvasWidth * pixelRatio);
-        constructionCanvas.height = Math.round(canvasHeight * pixelRatio);
-        constructionContext.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-        drawConstruction(0);
-      }
-
-      function drawConstruction(progress) {
-        if (!constructionContext || !canvasWidth || !canvasHeight) return;
-        const ctx = constructionContext;
-        ctx.clearRect(0, 0, canvasWidth, canvasHeight);
-        ctx.fillStyle = '#050505';
-        ctx.fillRect(0, 0, canvasWidth, canvasHeight);
-        if (!previewImage.complete || !previewImage.naturalWidth) return;
-
-        // Fondale morbido: la fotografia si intuisce fin dall'inizio, ma non è ancora svelata.
-        const coverScale = Math.max(canvasWidth / previewImage.naturalWidth, canvasHeight / previewImage.naturalHeight);
-        const coverWidth = previewImage.naturalWidth * coverScale;
-        const coverHeight = previewImage.naturalHeight * coverScale;
-        const left = (canvasWidth - coverWidth) / 2;
-        const top = (canvasHeight - coverHeight) / 2;
-        ctx.save();
-        ctx.globalAlpha = 0.28;
-        ctx.filter = 'blur(20px) brightness(0.27) saturate(0.48)';
-        ctx.drawImage(previewImage, left, top, coverWidth, coverHeight);
-        ctx.restore();
-
-        // Svelamento reale: tasselli della fotografia nitida entrano uno dopo l'altro
-        // in ordine deterministico e con una breve dissolvenza, per tutta la durata del timer.
-        const cellWidth = canvasWidth / columns;
-        const cellHeight = canvasHeight / rows;
-        const fadeDuration = 0.035;
-        for (let rank = 0; rank < totalTiles; rank++) {
-          const tileProgress = progress * (totalTiles + 1) - rank;
-          if (tileProgress <= 0) continue;
-          const index = revealOrder[rank];
-          const col = index % columns;
-          const row = Math.floor(index / columns);
-          const x = col * cellWidth;
-          const y = row * cellHeight;
-          ctx.save();
-          ctx.beginPath();
-          ctx.rect(x, y, cellWidth + 0.8, cellHeight + 0.8);
-          ctx.clip();
-          ctx.globalAlpha = 0.12 + 0.48 * Math.min(1, tileProgress / 1.2);
-          ctx.filter = 'blur(3px) brightness(0.42) saturate(0.62)';
-          ctx.drawImage(previewImage, left, top, coverWidth, coverHeight);
-          ctx.restore();
-        }
-
-        // Velo nero leggero: mantiene in primo piano countdown e ghiera.
-        ctx.fillStyle = 'rgba(0,0,0,0.34)';
-        ctx.fillRect(0, 0, canvasWidth, canvasHeight);
-      }
-      previewImage.addEventListener('load', () => drawConstruction(0));
-      window.addEventListener('resize', resizeConstructionCanvas, { passive: true });
+      finalImage.addEventListener('load', revealFinalImage);
 
       function updateTimer(now) {
         if (startTime === null) startTime = now;
         const elapsed = (now - startTime) / 1000;
         const remaining = Math.max(0, DURATION - elapsed);
-        const seconds = Math.ceil(remaining);
-        const progress = Math.min(1, elapsed / DURATION);
-
-        countdownEl.textContent = String(seconds);
+        countdownEl.textContent = String(Math.ceil(remaining));
         progressRing.style.strokeDashoffset = String(CIRCUMFERENCE * (1 - remaining / DURATION));
-        // Il countdown resta fluido a 60 fps; il canvas, molto più costoso,
-        // viene aggiornato 10 volte al secondo.
-        if (now - lastCanvasDrawAt >= 100 || remaining <= 0) {
-          drawConstruction(progress);
-          lastCanvasDrawAt = now;
-        }
 
         if (remaining > 0) {
           requestAnimationFrame(updateTimer);
         } else {
-          showFinalImage();
+          finishTimer();
         }
       }
 
-      // Un tocco durante il timer consente ai browser compatibili di entrare in fullscreen.
+      // Un tocco consente ai browser compatibili di entrare in fullscreen.
       document.addEventListener('pointerdown', () => {
         if (!finished) tryFullscreen();
         keepScreenAwake();
@@ -362,7 +256,6 @@
         if (document.visibilityState === 'visible') keepScreenAwake();
       });
 
-      resizeConstructionCanvas();
       keepScreenAwake();
       requestAnimationFrame(updateTimer);
     })();
